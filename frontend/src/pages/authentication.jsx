@@ -76,8 +76,7 @@ export default function Authentication() {
                     sm={4}
                     md={7}
                     sx={{
-                        height: "100vh",
-                        width: "138vh",
+          
                         backgroundImage: "url('https://picsum.photos/1920/1080?random')",
                         backgroundRepeat: "no-repeat",
                         backgroundSize: "cover",
@@ -97,8 +96,7 @@ export default function Authentication() {
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
-                             height: "50vh",
-                            width: "60vh",
+                           
                         }}
                     >
                         <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
