@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import io from "socket.io-client";
-import { Badge, IconButton, TextField, Button, Paper, AppBar, Toolbar, Typography, Slide } from '@mui/material';
+import { Badge, IconButton, TextField, Button } from '@mui/material';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff'
 import styles from "../styles/videoComponent.module.css";
@@ -34,14 +34,13 @@ const peerConfigConnections = {
 }
 
 export default function VideoMeetComponent() {
-  // Room name for header (could be from props or URL, here just a placeholder)
-  const roomName = 'Meeting Room';
+  // ...existing code...
   const navigate = useNavigate();
   const socketRef = useRef(null)
   const socketIdRef = useRef(null)
 
   const localVideoRef = useRef(null)
-  const videoRef = useRef([]) // used to store video items for rendering
+  // ...existing code...
 
   const [videoEnabled, setVideoEnabled] = useState(true)
   const [audioEnabled, setAudioEnabled] = useState(true)
@@ -114,7 +113,40 @@ export default function VideoMeetComponent() {
       }
     }
 
-    return pc
+    // Handle remote tracks (video/audio)
+    pc.ontrack = (event) => {
+      setVideos(prevVideos => {
+        const existing = prevVideos.find(v => v.socketId === peerId);
+        if (existing) {
+          event.streams[0].getTracks().forEach(track => {
+            if (!existing.stream.getTracks().find(t => t.id === track.id)) {
+              existing.stream.addTrack(track);
+            }
+          });
+          return [...prevVideos];
+        } else {
+          return [...prevVideos, { socketId: peerId, stream: event.streams[0] }];
+        }
+      });
+    };
+
+    // Always add local tracks to the peer connection
+    if (window.localStream) {
+      window.localStream.getTracks().forEach(track => {
+        try {
+          pc.addTrack(track, window.localStream);
+        } catch (e) {}
+      });
+    }
+
+    // If initiator, create and send offer
+    if (isInitiator) {
+      pc.createOffer().then(offer => pc.setLocalDescription(offer)).then(() => {
+        socketRef.current.emit('signal', peerId, JSON.stringify({ sdp: pc.localDescription }))
+      }).catch(e => console.error('Offer error:', e));
+    }
+
+    return pc;
   }
 
   // Called when we receive signals from server
@@ -394,10 +426,7 @@ export default function VideoMeetComponent() {
     window.location.href = "/"
   }
 
-  const addMessage = (data, sender) => {
-    setMessages(prev => [...prev, { sender, data }])
-    setNewMessages(n => n + 1)
-  }
+  // ...existing code...
 
   const sendMessage = () => {
     if (socketRef.current) {
@@ -407,6 +436,7 @@ export default function VideoMeetComponent() {
   }
 
   const connect = () => {
+    setMessages([]); // Clear chat history for new guest session
     setAskForUsername(false)
     connectToSocketServer()
   }
