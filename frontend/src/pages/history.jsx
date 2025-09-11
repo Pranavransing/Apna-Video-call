@@ -24,8 +24,10 @@ export default function History() {
         const fetchHistory = async () => {
             try {
                 const history = await getHistoryOfUser();
-                setMeetings(history);
+                console.log('Fetched history:', history);
+                setMeetings(Array.isArray(history) ? history : []);
             } catch {
+                setMeetings([]);
                 // IMPLEMENT SNACKBAR
             }
         }
@@ -53,9 +55,8 @@ export default function History() {
                 <HomeIcon />
             </IconButton >
             {
-                (meetings.length !== 0) ? meetings.map((e, i) => {
+                Array.isArray(meetings) && meetings.length !== 0 ? meetings.map((e, i) => {
                     return (
-
                         <>
 
 
@@ -79,7 +80,7 @@ export default function History() {
 
                         </>
                     )
-                }) : <></>
+                }) : <p style={{ textAlign: 'center', marginTop: 32, color: '#888' }}>No meetings found.</p>
 
             }
 

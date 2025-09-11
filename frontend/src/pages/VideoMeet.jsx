@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom';
 import io from "socket.io-client";
-import { Badge, IconButton, TextField, Button } from '@mui/material';
+import { Badge, IconButton, TextField, Button, Paper, AppBar, Toolbar, Typography, Slide } from '@mui/material';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff'
 import styles from "../styles/videoComponent.module.css";
@@ -33,6 +34,9 @@ const peerConfigConnections = {
 }
 
 export default function VideoMeetComponent() {
+  // Room name for header (could be from props or URL, here just a placeholder)
+  const roomName = 'Meeting Room';
+  const navigate = useNavigate();
   const socketRef = useRef(null)
   const socketIdRef = useRef(null)
 
@@ -51,7 +55,7 @@ export default function VideoMeetComponent() {
 
   const [askForUsername, setAskForUsername] = useState(true)
   const [username, setUsername] = useState("")
-  const [showChat, setShowChat] = useState(true)
+  const [showChat, setShowChat] = useState(false)
 
   // single local stream stored on window.localStream (keeps compatibility with your rest)
   // but we obtain it reliably once
@@ -108,53 +112,6 @@ export default function VideoMeetComponent() {
       if (event.candidate) {
         socketRef.current.emit('signal', peerId, JSON.stringify({ ice: event.candidate }))
       }
-    }
-
-    // when remote track arrives: use ontrack and attach to a stream object
-    pc.ontrack = (event) => {
-      // event.streams[0] is recommended
-      const remoteStream = event.streams && event.streams[0] ? event.streams[0] : null
-      if (!remoteStream) return
-
-      setVideos(prev => {
-        const exists = prev.find(v => v.socketId === peerId)
-        if (exists) {
-          return prev.map(v => v.socketId === peerId ? { ...v, stream: remoteStream } : v)
-        } else {
-          return [...prev, { socketId: peerId, stream: remoteStream }]
-        }
-      })
-    }
-
-    // Add local tracks if available
-    if (window.localStream) {
-      try {
-        window.localStream.getTracks().forEach(track => {
-          pc.addTrack(track, window.localStream)
-        })
-      } catch (e) {
-        console.warn("Couldn't add local tracks", e)
-      }
-    }
-
-    // Optional: handle connection state change for cleanup
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.connectionState === 'disconnected') {
-        // cleanup
-        try { pc.close() } catch (e) {}
-        delete connections[peerId]
-        setVideos(prev => prev.filter(v => v.socketId !== peerId))
-      }
-    }
-
-    // If we should initiate (create offer) do it
-    if (isInitiator) {
-      // It's important to createOffer after tracks are added
-      pc.createOffer().then(offer => {
-        return pc.setLocalDescription(offer)
-      }).then(() => {
-        socketRef.current.emit('signal', peerId, JSON.stringify({ sdp: pc.localDescription }))
-      }).catch(e => console.error("Offer error:", e))
     }
 
     return pc
@@ -361,6 +318,7 @@ export default function VideoMeetComponent() {
         })
 
         // when screen stops, restore camera
+
         screenTrack.onended = async () => {
           // get camera again
           try {
@@ -368,9 +326,10 @@ export default function VideoMeetComponent() {
             const camTrack = camStream.getVideoTracks()[0]
             // replace back
             if (window.localStream) {
-              // remove screen tracks and add camTrack
+              // remove all video tracks
               window.localStream.getVideoTracks().forEach(t => {
                 try { t.stop() } catch (e) {}
+                window.localStream.removeTrack(t);
               })
               window.localStream.addTrack(camTrack)
             } else {
@@ -468,12 +427,13 @@ export default function VideoMeetComponent() {
   return (
     <div>
       {askForUsername ? (
-        <div>
-          <h2>Enter into Lobby </h2>
-          <TextField id="outlined-basic" label="Username" value={username} onChange={e => setUsername(e.target.value)} variant="outlined" />
-          <Button variant="contained" onClick={connect}>Connect</Button>
-          <div>
-            <video ref={localVideoRef} autoPlay muted style={{ width: 300 }} />
+        <div className={styles.lobbyContainer}>
+          <div className={styles.lobbyForm}>
+            <h2 style={{ margin: 0, color: '#013' }}>Join The Meet</h2>
+            <TextField id="outlined-basic" label="Username" value={username} onChange={e => setUsername(e.target.value)} variant="outlined" />
+            <Button variant="contained" onClick={connect} style={{ width: 120 }}>Connect</Button>
+            <Button variant="outlined" color="secondary" onClick={() => navigate('/')} style={{ width: 120 }}>Return</Button>
+            <video ref={localVideoRef} autoPlay muted className={styles.lobbyVideoPreview} />
           </div>
         </div>
       ) : (
@@ -520,22 +480,52 @@ export default function VideoMeetComponent() {
             </Badge>
           </div>
 
-          <video className={styles.meetUserVideo} ref={localVideoRef} autoPlay muted />
+          <video
+            className={styles.meetUserVideo}
+            ref={localVideoRef}
+            autoPlay
+            muted
+            style={screenEnabled ? { width: 600, height: 400 } : {}}
+          />
 
           <div className={styles.conferenceView}>
-            {videos.map(v => (
-              <div key={v.socketId}>
-                <video
-                  data-socket={v.socketId}
-                  ref={ref => {
-                    remoteVideoRefs.current[v.socketId] = ref;
-                  }}
-                  autoPlay
-                  playsInline
-                  style={{ width: 240 }}
-                />
-              </div>
-            ))}
+            {(() => {
+              // Check if any remote video is a screen share
+              const screenShareVideo = videos.find(v => v.isScreenSharing);
+              // Get this user's socket id
+              const mySocketId = socketIdRef.current;
+              // If the screen share is from another user, show only that video enlarged
+              if (screenShareVideo && screenShareVideo.socketId !== mySocketId) {
+                return (
+                  <div key={screenShareVideo.socketId}>
+                    <video
+                      data-socket={screenShareVideo.socketId}
+                      ref={ref => {
+                        remoteVideoRefs.current[screenShareVideo.socketId] = ref;
+                      }}
+                      autoPlay
+                      playsInline
+                      style={{ width: 600, height: 400 }}
+                    />
+                  </div>
+                );
+              } else {
+                // No screen share or sharing user: show all videos as normal
+                return videos.map(v => (
+                  <div key={v.socketId}>
+                    <video
+                      data-socket={v.socketId}
+                      ref={ref => {
+                        remoteVideoRefs.current[v.socketId] = ref;
+                      }}
+                      autoPlay
+                      playsInline
+                      style={{ width: 240 }}
+                    />
+                  </div>
+                ));
+              }
+            })()}
           </div>
         </div>
       )}

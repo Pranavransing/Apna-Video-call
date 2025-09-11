@@ -29,20 +29,24 @@ function HomeComponent() {
                     <h2>Apna Video Call</h2>
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center" }}>
-                    <IconButton onClick={
-                        () => {
-                            navigate("/history")
-                        }
-                    }>
-                        <RestoreIcon />
-                    </IconButton>
-                    <p>History</p>
-
-                    <Button onClick={() => {
-                        localStorage.removeItem("token")
-                        navigate("/auth")
-                    }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                    <Button
+                        onClick={() => navigate("/history")}
+                        variant="outlined"
+                        startIcon={<RestoreIcon />}
+                        sx={{ minWidth: 100 }}
+                    >
+                        History
+                    </Button>
+                    <Button
+                        onClick={() => {
+                            localStorage.removeItem("token");
+                            navigate("/auth");
+                        }}
+                        variant="contained"
+                        color="secondary"
+                        sx={{ minWidth: 100 }}
+                    >
                         Logout
                     </Button>
                 </div>
@@ -56,11 +60,22 @@ function HomeComponent() {
                     <div>
                         <h2>Providing Quality Video Call Just Like Quality Education</h2>
 
-                        <div style={{ display: 'flex', gap: "10px" }}>
-
-                            <TextField onChange={e => setMeetingCode(e.target.value)} id="outlined-basic" label="Meeting Code" variant="outlined" />
-                            <Button onClick={handleJoinVideoCall} variant='contained'>Join</Button>
-
+                        <div style={{ display: 'flex', gap: 12, marginTop: 24, flexWrap: 'wrap' }}>
+                            <TextField
+                                onChange={e => setMeetingCode(e.target.value)}
+                                id="outlined-basic"
+                                label="Meeting Code"
+                                variant="outlined"
+                                sx={{ minWidth: 180, flex: 1 }}
+                            />
+                            <Button
+                                onClick={handleJoinVideoCall}
+                                variant='contained'
+                                size='large'
+                                sx={{ minWidth: 100 }}
+                            >
+                                Join
+                            </Button>
                         </div>
                     </div>
                 </div>
