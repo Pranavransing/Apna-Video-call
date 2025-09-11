@@ -25,9 +25,9 @@ export default function Authentication() {
 
     
 
-    const [username, setUsername] = React.useState();
-    const [password, setPassword] = React.useState();
-    const [name, setName] = React.useState();
+    const [username, setUsername] = React.useState("");
+    const [password, setPassword] = React.useState("");
+    const [name, setName] = React.useState("");
     const [error, setError] = React.useState();
     const [message, setMessage] = React.useState();
 
@@ -68,27 +68,23 @@ export default function Authentication() {
 
     return (
         <ThemeProvider theme={defaultTheme}>
-            <Grid container component="main" sx={{ height: '100vh' }}>
+            <Grid container component="main" sx={{ height: '100vh' }} columns={12}>
                 <CssBaseline />
-                 <Grid
-                    item
-                    xs={false}
-                    sm={4}
-                    md={7}
+                <Grid
                     sx={{
-          
+                        gridColumn: 'span 7',
                         backgroundImage: "url('https://picsum.photos/1920/1080?random')",
                         backgroundRepeat: "no-repeat",
                         backgroundSize: "cover",
                         backgroundPosition: "center",
                         backgroundColor: (theme) =>
-                        theme.palette.mode === "light"
-                        ? theme.palette.grey[50]
-                        : theme.palette.grey[900],
-                                    }}
+                            theme.palette.mode === "light"
+                                ? theme.palette.grey[50]
+                                : theme.palette.grey[900],
+                    }}
                 />
 
-                <Grid item xs={12} sm={8} md={5} component={Paper} elevation={6} square>
+                <Grid sx={{ gridColumn: 'span 5' }} component={Paper} elevation={6} square>
                     <Box
                         sx={{
                             my: 8,
@@ -121,7 +117,7 @@ export default function Authentication() {
                                 id="username"
                                 label="Full Name"
                                 name="username"
-                                value={name}
+                                value={name || ""}
                                 autoFocus
                                 onChange={(e) => setName(e.target.value)}
                             /> : <></>}
@@ -133,10 +129,9 @@ export default function Authentication() {
                                 id="username"
                                 label="Username"
                                 name="username"
-                                value={username}
+                                value={username || ""}
                                 autoFocus
                                 onChange={(e) => setUsername(e.target.value)}
-
                             />
                             <TextField
                                 margin="normal"
@@ -144,10 +139,9 @@ export default function Authentication() {
                                 fullWidth
                                 name="password"
                                 label="Password"
-                                value={password}
+                                value={password || ""}
                                 type="password"
                                 onChange={(e) => setPassword(e.target.value)}
-
                                 id="password"
                             />
 
