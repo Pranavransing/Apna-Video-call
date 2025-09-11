@@ -441,6 +441,19 @@ export default function VideoMeetComponent() {
     connectToSocketServer()
   }
 
+  // Refs for remote video elements
+  const remoteVideoRefs = useRef({});
+
+  // Set srcObject for each remote video after rendering
+  useEffect(() => {
+    videos.forEach(v => {
+      const ref = remoteVideoRefs.current[v.socketId];
+      if (ref && v.stream && ref.srcObject !== v.stream) {
+        ref.srcObject = v.stream;
+      }
+    });
+  }, [videos]);
+
   return (
     <div>
       {askForUsername ? (
@@ -504,9 +517,7 @@ export default function VideoMeetComponent() {
                 <video
                   data-socket={v.socketId}
                   ref={ref => {
-                    if (ref && v.stream) {
-                      ref.srcObject = v.stream
-                    }
+                    remoteVideoRefs.current[v.socketId] = ref;
                   }}
                   autoPlay
                   playsInline
