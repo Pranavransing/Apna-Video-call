@@ -3,7 +3,9 @@ import { createServer } from "node:http";
 
 import { Server } from "socket.io";
 import mongoose from "mongoose";
+
 import { connectToSocket } from "./controllers/socketManager.js";
+
 import cors from "cors";
 import userRoutes from "./routes/users.route.js";
 
@@ -20,6 +22,7 @@ app.use(express.urlencoded({limit:"40kb", extended:true}));
 app.use("/api/v1/users", userRoutes);
 
 const start = async () =>{
+    app.set("mongo_user")
     const connectionDb = await mongoose.connect("mongodb+srv://admin:admin@cluster0.caik7pp.mongodb.net/");
     console.log(`MONGO Connected FB Host:" ${connectionDb.connection.host} `)
     server.listen(app.get("port"),()=>{
